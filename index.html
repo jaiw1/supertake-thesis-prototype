@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thesis-to-basket prototype (public market data) for Supertake</title>
+<meta name="description" content="Type a plain-language investment thesis and get a ticker basket with weights, per-name rationale and the public-data logic behind it. Five sample theses; market data is a dated public snapshot; illustrative, not investment advice.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --paper:#ffffff; --ink:#16151a; --ink-2:#55535c; --rule:#dcdae0; --soft:#f4f3f6; --grid:#ecebef;
+  --acc:#24508a; --acc2:#a9bfdc; --pos:#1f6f5c; --neg:#b3321d; --warn:#a16207;
+  --sans:"Instrument Sans",-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 var(--sans)}
+main{max-width:68rem;margin:0 auto;padding:2.5rem 1rem 4rem}
+h1{font-size:1.8rem;font-weight:600;line-height:1.2;margin:0;letter-spacing:-.015em;text-wrap:balance}
+h2{font-size:1.1rem;font-weight:600;margin:2.2rem 0 .3rem;padding-top:1rem;border-top:1.5px solid var(--ink)}
+h3{font-size:.92rem;font-weight:600;margin:0}
+p{margin:.6rem 0 0;max-width:50rem}
+.meta{color:var(--ink-2);font-size:.9rem;margin-top:.4rem}
+.lbl{display:inline-block;margin-top:.9rem;font-family:var(--mono);font-size:.74rem;border:1.5px solid var(--neg);color:var(--neg);border-radius:3px;padding:.15rem .45rem}
+.problem{font-size:1.05rem;margin-top:1rem}
+.cap{font-size:.8rem;color:var(--ink-2)}
+a{color:var(--ink);text-underline-offset:3px}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+
+.ask{margin-top:1.3rem;border:1.5px solid var(--ink);border-radius:8px;padding:.8rem .9rem}
+.ask .row{display:flex;gap:.5rem;flex-wrap:wrap}
+.ask input{flex:1 1 22rem;min-width:0;border:1px solid var(--rule);border-radius:5px;padding:.5rem .65rem;font-size:1rem}
+.ask button.go{border:0;background:var(--ink);color:#fff;border-radius:5px;padding:.5rem 1.1rem;font-weight:600;cursor:pointer}
+.samples{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.6rem}
+.samples button{border:1.5px solid var(--rule);background:var(--paper);border-radius:999px;padding:.22rem .75rem;font-size:.82rem;cursor:pointer}
+.samples button[aria-pressed="true"]{border-color:var(--ink);background:var(--ink);color:#fff}
+
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.5rem;margin-top:1rem}
+.step{border:1px solid var(--rule);border-radius:6px;padding:.55rem .7rem;font-size:.82rem;min-width:0}
+.step .n{font-family:var(--mono);font-size:.7rem;color:var(--ink-2)}
+.step b{display:block;font-weight:600;font-size:.9rem;margin-top:.1rem}
+.chips{display:flex;flex-wrap:wrap;gap:.25rem;margin-top:.3rem}
+.chip{font-size:.72rem;border-radius:3px;padding:0 .35rem;background:var(--soft);border:1px solid var(--rule)}
+.chip.k{background:#eef3fa;border-color:var(--acc2)}
+
+.result{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:1rem;margin-top:1rem;align-items:start}
+.panel{border:1px solid var(--rule);border-radius:8px;padding:.8rem .9rem;min-width:0}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem;margin-top:.5rem}
+.stats div{background:var(--soft);border-radius:5px;padding:.4rem .55rem}
+.stats span{display:block;font-size:.72rem;color:var(--ink-2)}
+.stats b{font-variant-numeric:tabular-nums;font-size:1.05rem}
+svg{display:block;width:100%;height:auto;margin-top:.5rem}
+svg text{font-family:var(--sans);font-size:11px;fill:var(--ink-2)}
+svg .dk{fill:var(--ink)}
+.names{list-style:none;margin:.3rem 0 0;padding:0}
+.names li{display:grid;grid-template-columns:4.2rem 3.6rem minmax(0,1fr);gap:.6rem;padding:.55rem 0;border-top:1px solid var(--rule);font-size:.86rem}
+.names li:first-child{border-top:0}
+.tk{font-family:var(--mono);font-weight:500}
+.wt{font-family:var(--mono);text-align:right;font-variant-numeric:tabular-nums}
+.why b{font-weight:600}
+.why .d{display:block;color:var(--ink-2);font-size:.8rem;margin-top:.1rem}
+.why .m{display:block;font-family:var(--mono);font-size:.7rem;color:var(--ink-2);margin-top:.15rem}
+.pos{color:var(--pos)} .neg{color:var(--neg)}
+.watch{margin-top:.8rem;border-left:3px solid var(--warn);background:#fdf9ee;padding:.5rem .7rem;border-radius:0 5px 5px 0;font-size:.86rem}
+.excl{margin-top:.8rem;font-size:.8rem;color:var(--ink-2)}
+.nomatch{border-left:3px solid var(--neg);background:#fdf3f1;padding:.6rem .8rem;border-radius:0 5px 5px 0;margin-top:1rem}
+.takeaway{margin-top:1.2rem;padding:.9rem 1.1rem;background:var(--soft);border-left:3px solid var(--ink);max-width:none}
+table.u{border-collapse:collapse;width:100%;font-size:.78rem;font-variant-numeric:tabular-nums}
+.u th,.u td{padding:.3rem .55rem .3rem 0;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
+.u th{font-weight:600;font-size:.72rem;color:var(--ink-2);border-bottom:1px solid var(--ink)}
+.u th:nth-child(-n+3),.u td:nth-child(-n+3){text-align:left}
+.u td:nth-child(3){white-space:normal}
+.tw{overflow-x:auto}
+pre.code{background:var(--soft);border-radius:5px;padding:.8rem 1rem;font:.76rem/1.6 var(--mono);overflow-x:auto;margin:.5rem 0 0}
+details.more{border-top:1px solid var(--rule);max-width:58rem}
+details.more:last-of-type{border-bottom:1px solid var(--rule)}
+details.more summary{cursor:pointer;font-weight:600;padding:.7rem 0}
+details.more>div{padding:0 0 1rem;font-size:.9rem}
+ul.plain{padding-left:1.1rem;margin:.4rem 0 0} ul.plain li{margin-top:.35rem}
+.first{margin-top:2rem}
+footer{margin-top:2.5rem;color:var(--ink-2);font-size:.84rem}
+footer p{max-width:none}
+
+@media (max-width:56rem){.result{grid-template-columns:1fr}.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:30rem){h1{font-size:1.45rem}.names li{grid-template-columns:3.6rem 3.2rem minmax(0,1fr);gap:.4rem}}
+</style>
+</head>
+<body>
+<main>
+
+<h1>Thesis-to-basket prototype (public market data) for Supertake</h1>
+<p class="meta">Jai Wadhwa · Analytics / data role application · December 2026</p>
+<span class="lbl">ILLUSTRATIVE BASKETS · public market-data snapshot (<span id="asof"></span>) · 47-name universe · not investment advice · not Supertake's product</span>
+
+<p class="problem">An investor can say "companies winning from cheaper AI inference" in one line. Turning that into positions means deciding which business models it touches, which companies are actually exposed, and how much of each to hold. This prototype does each step in the open: thesis → themes → exposed names → weights → rationale, using a dated snapshot of public prices and SEC share counts.</p>
+
+<div class="ask">
+  <div class="row"><input id="q" type="text" placeholder="Type a thesis, e.g. 'data centres will run out of power'" aria-label="Investment thesis"><button class="go" id="go">Build basket</button></div>
+  <div class="samples" id="samples"></div>
+</div>
+
+<div class="steps" id="steps"></div>
+<div id="out"></div>
+
+<p class="takeaway"><b>Takeaway:</b> the hard part isn't the weights. It's being explicit about which business models a thesis touches, who is directly or only partly exposed, and what would break it. Every basket here can be traced back to theme tags, exposure scores and a dated public data snapshot, so it can be challenged line by line.</p>
+
+<h2>The universe and its data</h2>
+<p class="cap">47 US-listed names, each with theme tags and exposure scores (1 = partial, 3 = direct). I wrote the tags from each company's public business description. Prices and 1-year history come from Yahoo Finance's public chart endpoint; share counts come from SEC XBRL filings.</p>
+<div class="tw"><table class="u" id="uni"></table></div>
+
+<div class="first">
+<details class="more">
+  <summary>The weighting rule</summary>
+  <div><pre class="code">score(name)  = Σ over matched themes:  theme weight × exposure(name, theme)
+raw weight   = score² × (market cap in $bn)^¼     <span style="color:var(--ink-2)">// direct exposure counts most; size matters, but only slightly</span>
+filter       = drop names under $5bn market cap (liquidity floor)
+keep         = top 10 names by raw weight
+weight       = raw ÷ Σ raw, then cap each at 15% and redistribute the excess, repeating until no name is over the cap
+cap          = 15%, or 1.5 ÷ number of names for baskets under 10 names, so the cap stays feasible</pre>
+  <p>Basket statistics are weighted averages of trailing 1-year return and annualised weekly volatility. Volatility ignores correlation, so it overstates basket risk. This isn't a backtest. The trailing return only shows how the names have already moved.</p></div>
+</details>
+<details class="more">
+  <summary>How it reads a typed thesis</summary>
+  <div><ul class="plain">
+    <li>Keyword rules map phrases to themes: "inference", "LLM", "agents" → AI application software; "power", "grid", "electricity", "cooling" → data-centre power; and so on. Matched keywords are shown in step 1.</li>
+    <li>If nothing matches, it says so and suggests the nearest themes instead of guessing.</li>
+    <li>Next step: replace the keyword rules with an LLM that maps the thesis to the same fixed theme list, then show its reasoning for review. The tags and weighting stay deterministic and auditable.</li>
+  </ul></div>
+</details>
+<details class="more">
+  <summary>Limits</summary>
+  <div><ul class="plain">
+    <li>The universe has 47 hand-picked names. A real version would tag thousands of names from filings, segment revenue and earnings-call text.</li>
+    <li>Exposure scores are my judgement, not measured revenue shares.</li>
+    <li>For seven names that report share classes separately (Alphabet, Meta, Palantir, Datadog, Duolingo, Shopify, Novo Nordisk), market cap uses the latest diluted weighted-average share count from SEC filings, which is close to but not the same as shares outstanding.</li>
+  </ul></div>
+</details>
+</div>
+
+<footer>
+  <p>Illustrative baskets on a public data snapshot. Not investment advice, not Supertake's product, and not from Jai's employer.</p>
+  <p>Jai Wadhwa · <a href="mailto:jai.w8a@gmail.com">jai.w8a@gmail.com</a> · <a href="https://www.linkedin.com/in/jai-wadhwa-8a0b631ba">LinkedIn</a></p>
+</footer>
+</main>
+
+<script>
+const U={"MSFT":{"n":"Microsoft","t":{"ai_app_software":2,"hyperscaler_cloud":3},"d":"Sells cloud infrastructure (Azure) and AI features inside Office and other software."},"NOW":{"n":"ServiceNow","t":{"ai_app_software":3},"d":"Workflow software sold per seat; adds AI agents to IT, HR and customer-service workflows."},"CRM":{"n":"Salesforce","t":{"ai_app_software":3},"d":"CRM software; sells AI agents on top of its customer-data platform."},"ADBE":{"n":"Adobe","t":{"ai_app_software":3},"d":"Creative and document software with generative-AI features priced into subscriptions."},"INTU":{"n":"Intuit","t":{"ai_app_software":2},"d":"Tax and small-business accounting software using AI assistants in its products."},"SNOW":{"n":"Snowflake","t":{"ai_app_software":2},"d":"Consumption-priced data cloud; AI workloads run on customers' data inside it."},"DDOG":{"n":"Datadog","t":{"ai_app_software":2},"d":"Usage-priced monitoring software; more AI applications in production means more to monitor."},"PLTR":{"n":"Palantir","t":{"ai_app_software":3},"d":"Data and AI platform for governments and enterprises, sold on deployment and usage."},"SHOP":{"n":"Shopify","t":{"ai_app_software":2},"d":"E-commerce platform adding AI tools for merchants."},"DUOL":{"n":"Duolingo","t":{"ai_app_software":2},"d":"Consumer learning app whose content and features are generated with AI models."},"AAPL":{"n":"Apple","t":{"ai_edge_devices":3},"d":"Devices that run AI models on-device as well as calling cloud models."},"QCOM":{"n":"Qualcomm","t":{"ai_edge_devices":3},"d":"Phone and PC chips with on-device AI accelerators."},"ARM":{"n":"Arm Holdings","t":{"ai_edge_devices":2,"ai_accelerators":1},"d":"Licenses the chip architecture used in most phones and a growing share of servers."},"AMZN":{"n":"Amazon","t":{"hyperscaler_cloud":3},"d":"Runs AWS, a large cloud provider selling AI compute and model access."},"GOOGL":{"n":"Alphabet","t":{"hyperscaler_cloud":3,"ai_app_software":1},"d":"Google Cloud plus its own models and in-house AI chips (TPUs)."},"ORCL":{"n":"Oracle","t":{"hyperscaler_cloud":2},"d":"Cloud infrastructure provider building large AI data-centre capacity."},"META":{"n":"Meta Platforms","t":{"hyperscaler_cloud":1,"ai_app_software":2},"d":"Uses AI across its ad and content ranking; cheaper inference lowers that cost."},"NVDA":{"n":"Nvidia","t":{"ai_accelerators":3},"d":"Leading supplier of GPUs for AI training and inference."},"AMD":{"n":"AMD","t":{"ai_accelerators":3},"d":"GPUs and CPUs for data centres, competing with Nvidia in AI accelerators."},"AVGO":{"n":"Broadcom","t":{"ai_accelerators":3},"d":"Custom AI chips for hyperscalers and data-centre networking silicon."},"MRVL":{"n":"Marvell Technology","t":{"ai_accelerators":2},"d":"Custom silicon and optical interconnect for data centres."},"VRT":{"n":"Vertiv","t":{"dc_power_cooling":3},"d":"Power and thermal-management equipment for data centres."},"ETN":{"n":"Eaton","t":{"dc_power_cooling":3,"reshoring_industrials":2},"d":"Electrical equipment for data centres, utilities and factories."},"GEV":{"n":"GE Vernova","t":{"dc_power_cooling":2,"power_generation":3},"d":"Gas turbines, grid equipment and wind for power generation."},"PWR":{"n":"Quanta Services","t":{"dc_power_cooling":2,"reshoring_industrials":2},"d":"Builds and upgrades electric transmission and distribution infrastructure."},"NVT":{"n":"nVent Electric","t":{"dc_power_cooling":2},"d":"Electrical enclosures and liquid-cooling products used in data centres."},"CEG":{"n":"Constellation Energy","t":{"power_generation":3},"d":"Largest US nuclear fleet; signs long-term power deals with data-centre operators."},"VST":{"n":"Vistra","t":{"power_generation":3},"d":"Gas and nuclear generator selling power into US markets with data-centre demand."},"NRG":{"n":"NRG Energy","t":{"power_generation":2},"d":"Power generation and retail electricity in the US."},"NEE":{"n":"NextEra Energy","t":{"power_generation":2},"d":"Utility and large renewable developer."},"LLY":{"n":"Eli Lilly","t":{"glp1_makers":3},"d":"Makes tirzepatide-based obesity and diabetes drugs."},"NVO":{"n":"Novo Nordisk (ADR)","t":{"glp1_makers":3},"d":"Makes semaglutide-based obesity and diabetes drugs."},"AMGN":{"n":"Amgen","t":{"glp1_makers":1},"d":"Developing an obesity drug candidate alongside an established portfolio."},"VKTX":{"n":"Viking Therapeutics","t":{"glp1_makers":1},"d":"Clinical-stage developer of obesity drug candidates."},"TMO":{"n":"Thermo Fisher Scientific","t":{"glp1_supply_chain":2},"d":"Drug-manufacturing services and lab supplies used across pharma."},"WST":{"n":"West Pharmaceutical Services","t":{"glp1_supply_chain":3},"d":"Makes components for injectable drug delivery, such as pen and syringe parts."},"DHR":{"n":"Danaher","t":{"glp1_supply_chain":1},"d":"Bioprocessing and life-science tools."},"CAT":{"n":"Caterpillar","t":{"reshoring_industrials":3},"d":"Construction and power-generation equipment."},"PH":{"n":"Parker-Hannifin","t":{"reshoring_industrials":3},"d":"Motion-control and industrial components sold into factories."},"ROK":{"n":"Rockwell Automation","t":{"reshoring_industrials":3},"d":"Factory automation and control systems."},"EMR":{"n":"Emerson Electric","t":{"reshoring_industrials":2},"d":"Process automation for industrial plants."},"NUE":{"n":"Nucor","t":{"reshoring_industrials":2},"d":"US steelmaker supplying construction and manufacturing."},"JPM":{"n":"JPMorgan Chase","t":{"rates_beneficiaries":3},"d":"Large deposit base earning more net interest income when rates stay high."},"BAC":{"n":"Bank of America","t":{"rates_beneficiaries":3},"d":"Deposit-rich bank whose net interest income is rate-sensitive."},"SCHW":{"n":"Charles Schwab","t":{"rates_beneficiaries":2},"d":"Earns interest on client cash balances."},"PGR":{"n":"Progressive","t":{"rates_beneficiaries":2},"d":"Insurer whose investment portfolio earns more when yields are high."},"CB":{"n":"Chubb","t":{"rates_beneficiaries":2},"d":"Insurer with a large fixed-income portfolio."}}, M={"MSFT":{"price":475.46,"asof":"2026-12-01","ret_1y":-0.0159,"vol":0.3533,"shares_date":"2026-10-22","mcap":3530858461693.92},"NOW":{"price":90.58,"asof":"2026-12-01","ret_1y":-0.4699,"vol":0.7221,"shares_date":"2026-09-30","mcap":94022040000.0},"CRM":{"price":194.49,"asof":"2026-12-01","ret_1y":-0.2536,"vol":0.4916,"shares_date":"2026-08-20","mcap":160065270000.0},"ADBE":{"price":223.14,"asof":"2026-12-01","ret_1y":-0.3556,"vol":0.4417,"shares_date":"2026-09-18","mcap":86846088000.0},"INTU":{"price":273.72,"asof":"2026-12-01","ret_1y":-0.5937,"vol":0.5718,"shares_date":"2026-11-12","mcap":72266185800.0},"SNOW":{"price":299.72,"asof":"2026-12-01","ret_1y":0.31,"vol":0.6627,"shares_date":"2026-08-21","mcap":105741216000.00002},"DDOG":{"price":184.87,"asof":"2026-12-01","ret_1y":0.221,"vol":0.7456,"shares_date":"2026-09-30","shares_src":"WeightedAverageNumberOfDilutedSharesOutstanding","mcap":68653877810.0},"PLTR":{"price":180.55,"asof":"2026-12-01","ret_1y":-0.0067,"vol":0.6672,"shares_date":"2026-09-30","shares_src":"WeightedAverageNumberOfDilutedSharesOutstanding","mcap":464234673750.0},"SHOP":{"price":140.88,"asof":"2026-12-01","ret_1y":-0.1254,"vol":0.6033,"shares_date":"2026-09-30","shares_src":"WeightedAverageNumberOfDilutedSharesOutstanding","mcap":182949295950.72},"DUOL":{"price":158.54,"asof":"2026-12-01","ret_1y":-0.2063,"vol":0.498,"shares_date":"2026-09-30","shares_src":"WeightedAverageNumberOfDilutedSharesOutstanding","mcap":7901633600.0},"AAPL":{"price":351.19,"asof":"2026-12-01","ret_1y":0.2597,"vol":0.2433,"shares_date":"2026-10-23","mcap":5103556996580.0},"QCOM":{"price":170.67,"asof":"2026-12-01","ret_1y":-0.0237,"vol":0.6017,"shares_date":"2026-11-02","mcap":182616900000.0},"ARM":{"price":179.48,"asof":"2026-12-01","ret_1y":0.2701,"vol":0.8927,"shares_date":"2026-03-31","mcap":190976636628.96},"AMZN":{"price":262.48,"asof":"2026-12-01","ret_1y":0.1436,"vol":0.3588,"shares_date":"2026-10-21","mcap":2838232542558.8804},"GOOGL":{"price":299.975,"asof":"2026-12-01","ret_1y":-0.0663,"vol":0.3669,"shares_date":"2026-09-30","shares_src":"WeightedAverageNumberOfDilutedSharesOutstanding","mcap":3696891900000.0005},"ORCL":{"price":109.23,"asof":"2026-12-01","ret_1y":-0.498,"vol":0.6314,"shares_date":"2026-09-07","mcap":330282683280.0},"META":{"price":647.97,"asof":"2026-12-01","ret_1y":-0.0378,"vol":0.452,"shares_date":"2026-09-30","shares_src":"WeightedAverageNumberOfDilutedSharesOutstanding","mcap":1663986960000.0},"NVDA":{"price":156.67,"asof":"2026-12-01","ret_1y":-0.1411,"vol":0.4684,"shares_date":"2026-08-21","mcap":3775746999999.9995},"AMD":{"price":463.7,"asof":"2026-12-01","ret_1y":1.1274,"vol":0.6667,"shares_date":"2026-10-28","mcap":760508458288.7},"AVGO":{"price":341.86,"asof":"2026-12-01","ret_1y":-0.124,"vol":0.4798,"shares_date":"2026-08-28","mcap":1631913105648.9001},"MRVL":{"price":153.67,"asof":"2026-12-01","ret_1y":0.5536,"vol":0.7868,"shares_date":"2026-11-24","mcap":134952993999.99998},"VRT":{"price":202.65,"asof":"2026-12-01","ret_1y":0.0721,"vol":0.6654,"shares_date":"2026-10-26","mcap":78032494315.65001},"ETN":{"price":351.36,"asof":"2026-12-01","ret_1y":0.0406,"vol":0.3366,"shares_date":"2026-09-30","mcap":136503360000.0},"GEV":{"price":802.72,"asof":"2026-12-01","ret_1y":0.2715,"vol":0.4743,"shares_date":"2026-09-30","mcap":212461574419.52002},"PWR":{"price":652.43,"asof":"2026-12-01","ret_1y":0.4164,"vol":0.4354,"shares_date":"2026-10-26","mcap":98306289712.34999},"NVT":{"price":118.61,"asof":"2026-12-01","ret_1y":0.1011,"vol":0.463,"shares_date":"2026-09-30","mcap":19167145896.6},"CEG":{"price":253.43,"asof":"2026-12-01","ret_1y":-0.2957,"vol":0.5063,"shares_date":"2026-07-31","mcap":89792119059.97},"VST":{"price":131.01,"asof":"2026-12-01","ret_1y":-0.2163,"vol":0.4534,"shares_date":"2026-11-02","mcap":44464097419.829994},"NRG":{"price":101.53,"asof":"2026-12-01","ret_1y":-0.3771,"vol":0.5005,"shares_date":"2026-10-31","mcap":21323460558.4},"NEE":{"price":85.73,"asof":"2026-12-01","ret_1y":0.0313,"vol":0.1784,"shares_date":"2026-03-31","mcap":178776323022.88},"LLY":{"price":1376.94,"asof":"2026-12-01","ret_1y":0.3629,"vol":0.3079,"shares_date":"2026-10-26","mcap":1295349462985.1401},"NVO":{"price":40.78,"asof":"2026-12-01","ret_1y":-0.1479,"vol":0.4658,"shares_date":"2025-12-31","shares_src":"AdjustedWeightedAverageShares","mcap":181377206000.0},"AMGN":{"price":466.63,"asof":"2026-12-01","ret_1y":0.4145,"vol":0.3096,"shares_date":"2026-10-29","mcap":252405528578.7},"VKTX":{"price":32.83,"asof":"2026-12-01","ret_1y":-0.1484,"vol":0.6403,"shares_date":"2026-10-15","mcap":4186553464.87},"TMO":{"price":676.96,"asof":"2026-12-01","ret_1y":0.1819,"vol":0.3054,"shares_date":"2026-09-26","mcap":250824422001.28},"WST":{"price":369.7,"asof":"2026-12-01","ret_1y":0.3193,"vol":0.3217,"shares_date":"2026-10-21","mcap":25753685009.2},"DHR":{"price":224.79,"asof":"2026-12-01","ret_1y":-0.0065,"vol":0.2908,"shares_date":"2026-10-15","mcap":158146691903.85},"CAT":{"price":590.01,"asof":"2026-12-01","ret_1y":-0.0218,"vol":0.3964,"shares_date":"2026-09-30","mcap":269985138601.74},"PH":{"price":958.78,"asof":"2026-12-01","ret_1y":0.0895,"vol":0.2796,"shares_date":"2026-09-30","mcap":120899085110.09999},"ROK":{"price":407.74,"asof":"2026-12-01","ret_1y":0.0085,"vol":0.3265,"shares_date":"2026-10-31","mcap":44753001329.020004},"EMR":{"price":170.2,"asof":"2026-12-01","ret_1y":0.2388,"vol":0.2918,"shares_date":"2026-10-31","mcap":93371720000.0},"NUE":{"price":268.83,"asof":"2026-12-01","ret_1y":0.686,"vol":0.3469,"shares_date":"2026-10-03","mcap":60471743102.909996},"JPM":{"price":324.11,"asof":"2026-12-01","ret_1y":0.0288,"vol":0.2215,"shares_date":"2026-09-30","mcap":860709597961.99},"BAC":{"price":48.7,"asof":"2026-12-01","ret_1y":-0.0973,"vol":0.2543,"shares_date":"2026-10-29","mcap":336040178592.2},"SCHW":{"price":93.5,"asof":"2026-12-01","ret_1y":-0.0034,"vol":0.2272,"shares_date":"2026-10-30","mcap":161381720417.5},"PGR":{"price":226.57,"asof":"2026-12-01","ret_1y":0.0165,"vol":0.2565,"shares_date":"2026-10-01","mcap":131266087989.75},"CB":{"price":373.67,"asof":"2026-12-01","ret_1y":0.2667,"vol":0.1834,"shares_date":"2026-10-20","mcap":142771542884.74002}};
+const THEMES={
+ ai_app_software:{n:'AI application software',d:'Software sold per seat or by usage; cheaper model calls lower its cost to serve and make new AI features viable.'},
+ ai_edge_devices:{n:'On-device AI',d:'Hardware that runs models locally, which gets more useful as smaller, cheaper models improve.'},
+ hyperscaler_cloud:{n:'Cloud platforms',d:'Rent compute and model access; cheaper inference grows usage volume.'},
+ ai_accelerators:{n:'AI chips',d:'Sell the hardware that training and inference run on.'},
+ dc_power_cooling:{n:'Data-centre power & cooling',d:'Electrical and thermal equipment every new data-centre megawatt needs.'},
+ power_generation:{n:'Power generation',d:'Generators selling electricity into markets where data-centre demand is rising.'},
+ glp1_makers:{n:'GLP-1 drug makers',d:'Companies selling or developing obesity drugs.'},
+ glp1_supply_chain:{n:'GLP-1 supply chain',d:'Manufacturing services and injectable-delivery components the drugs rely on.'},
+ reshoring_industrials:{n:'Reshoring industrials',d:'Equipment, automation and materials bought when factories are built in the US.'},
+ rates_beneficiaries:{n:'Higher-rate beneficiaries',d:'Banks, brokers and insurers that earn more on deposits, client cash and bond portfolios when rates stay high.'},
+};
+const SAMPLES=[
+ {q:'Companies winning from cheaper AI inference',th:{ai_app_software:1,ai_edge_devices:.7,hyperscaler_cloud:.5},
+  watch:'AI-chip makers (Nvidia, AMD, Broadcom) are left out on purpose. Cheaper inference helps them only if volume grows faster than price per token falls. That is a separate, two-sided bet.',
+  breaks:'Inference costs stop falling, or customers capture the savings and software companies can’t monetise AI features.'},
+ {q:'Data centres hit a power bottleneck',th:{dc_power_cooling:1,power_generation:1},
+  watch:'Power-generation names also move with power prices and regulation, not only data-centre demand.',
+  breaks:'Big efficiency gains per AI workload, or data-centre build-outs paused or cancelled.'},
+ {q:'Obesity drugs keep expanding',th:{glp1_makers:1,glp1_supply_chain:.6},
+  watch:'Two makers dominate, so the basket is concentrated by nature. Clinical-stage developers are small and volatile.',
+  breaks:'Price cuts from government negotiation or cheaper copies faster than volume grows, or safety findings.'},
+ {q:'US manufacturing reshoring drives industrial capex',th:{reshoring_industrials:1},
+  watch:'Industrials are cyclical: a recession can swamp the reshoring trend.',
+  breaks:'Tariff or subsidy reversal, or announced plants not actually built.'},
+ {q:'Interest rates stay higher for longer',th:{rates_beneficiaries:1},
+  watch:'Higher rates also raise credit losses and can hurt bond-portfolio values, so banks are not a clean bet.',
+  breaks:'Rapid rate cuts, or deposit costs rising faster than asset yields.'},
+];
+const KW=[
+ [/inference|llm|language model|agents?\b|genai|generative|ai (app|software)|copilot|token/i,{ai_app_software:1,hyperscaler_cloud:.5}],
+ [/saas|software/i,{ai_app_software:1}],
+ [/on-device|edge|phone|smartphone|pc\b|laptop/i,{ai_edge_devices:1}],
+ [/cloud|hyperscal/i,{hyperscaler_cloud:1}],
+ [/chip|gpu|semiconductor|accelerator|silicon/i,{ai_accelerators:1}],
+ [/power|grid|electric|energy|cooling|data ?cent/i,{dc_power_cooling:1,power_generation:.8}],
+ [/nuclear|utilit|generat/i,{power_generation:1}],
+ [/obesity|glp|weight.?loss|semaglutide|tirzepatide/i,{glp1_makers:1,glp1_supply_chain:.6}],
+ [/reshor|onshor|manufactur|factory|factories|industrial|tariff|capex/i,{reshoring_industrials:1}],
+ [/rate|yield|interest|bank|insur/i,{rates_beneficiaries:1}],
+];
+const B=v=>v>=1e12?'$'+(v/1e12).toFixed(2)+'tn':'$'+Math.round(v/1e9)+'bn';
+const P=v=>(v>=0?'+':'')+(v*100).toFixed(0)+'%';
+const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const asofD=Object.values(M).map(r=>r.asof).filter(Boolean).sort().pop();
+document.getElementById('asof').textContent='prices as of '+asofD+' close';
+
+function parse(q){const th={},hits=[];KW.forEach(([re,t])=>{const m=q.match(re);if(m){hits.push(m[0]);Object.entries(t).forEach(([k,w])=>th[k]=Math.max(th[k]||0,w));}});return{th,hits};}
+function build(th){
+  const rows=Object.entries(U).map(([t,u])=>{let s=0;const why=[];Object.entries(th).forEach(([k,w])=>{const e=u.t[k];if(e){s+=w*e;why.push([k,e]);}});return{t,u,m:M[t]||{},s,why};}).filter(r=>r.s>0);
+  const excluded=[];const ok=rows.filter(r=>{if(!r.m.mcap){excluded.push([r.t,'no market cap']);return false;}if(r.m.mcap<5e9){excluded.push([r.t,'below $5bn floor ('+B(r.m.mcap)+')']);return false;}return true;});
+  ok.forEach(r=>r.raw=r.s*r.s*Math.pow(r.m.mcap/1e9,0.25));ok.sort((a,b)=>b.raw-a.raw);
+  const keep=ok.slice(0,10);ok.slice(10).forEach(r=>excluded.push([r.t,'outside top 10']));
+  let tot=keep.reduce((a,r)=>a+r.raw,0);keep.forEach(r=>r.w=r.raw/tot);
+  const CAP=Math.max(.15,1.5/keep.length);{for(let i=0;i<20;i++){const over=keep.filter(r=>r.w>CAP+1e-9);if(!over.length)break;let ex=over.reduce((a,r)=>a+r.w-CAP,0);over.forEach(r=>r.w=CAP);const under=keep.filter(r=>r.w<CAP-1e-9),us=under.reduce((a,r)=>a+r.w,0);under.forEach(r=>r.w+=ex*r.w/us);}}
+  keep.sort((a,b)=>b.w-a.w);
+  const st={n:keep.length,ret:keep.reduce((a,r)=>a+r.w*(r.m.ret_1y||0),0),vol:keep.reduce((a,r)=>a+r.w*(r.m.vol||0),0),top3:keep.slice(0,3).reduce((a,r)=>a+r.w,0),mc:keep.reduce((a,r)=>a+r.w*r.m.mcap,0)};
+  return{keep,excluded,st,cand:rows.length,cap:CAP};
+}
+function render(q,sample){
+  document.querySelectorAll('#samples button').forEach(b=>b.setAttribute('aria-pressed',sample&&b.dataset.i==SAMPLES.indexOf(sample)));
+  const pr=sample?{th:sample.th,hits:[]}:parse(q);
+  const thN=Object.keys(pr.th).length;
+  const R=thN?build(pr.th):null;
+  steps.innerHTML=[
+    ['1','Read the thesis',sample?'sample thesis':`${pr.hits.length} keyword${pr.hits.length===1?'':'s'} matched`,pr.hits.map(h=>`<span class="chip k">${esc(h)}</span>`).join('')],
+    ['2','Map to themes',`${thN} theme${thN===1?'':'s'}`,Object.entries(pr.th).sort((a,b)=>b[1]-a[1]).map(([k,w])=>`<span class="chip">${THEMES[k].n} ×${w}</span>`).join('')],
+    ['3','Screen the universe',R?`${R.cand} exposed of 47 → ${R.keep.length} kept`:'–',R&&R.excluded.length?`<span class="chip">${R.excluded.length} dropped</span>`:''],
+    ['4','Weight and cap',R?`score² × mcap^¼, cap ${(R.cap*100).toFixed(0)}%`:'–',R?`<span class="chip">top 3 = ${(R.st.top3*100).toFixed(0)}%</span>`:''],
+  ].map(s=>`<div class="step"><span class="n">step ${s[0]}</span><b>${s[1]}</b>${s[2]}<div class="chips">${s[3]}</div></div>`).join('');
+  if(!R||!R.keep.length){out.innerHTML=`<div class="nomatch"><b>I couldn’t map that thesis to a theme I cover.</b> I won’t guess a basket. The themes I can build are: ${Object.values(THEMES).map(t=>t.n).join(', ')}. Try rephrasing with what the companies do, for example "power", "obesity drugs" or "AI software".</div>`;return;}
+  const S=sample||{watch:null,breaks:null};
+  out.innerHTML=`<div class="result">
+    <div class="panel"><h3>Basket: ${esc(sample?sample.q:q)}</h3>
+      <svg id="wchart" role="img" aria-label="Basket weights"></svg>
+      <div class="stats"><div><span>Names</span><b>${R.st.n}</b></div><div><span>Weighted market cap</span><b>${B(R.st.mc)}</b></div>
+        <div><span>Trailing 1-year return (weighted)</span><b class="${R.st.ret>=0?'pos':'neg'}">${P(R.st.ret)}</b></div><div><span>Avg. volatility (ignores correlation)</span><b>${(R.st.vol*100).toFixed(0)}%</b></div></div>
+      ${S.watch?`<div class="watch"><b>Watch:</b> ${S.watch}</div>`:''}
+      ${S.breaks?`<div class="watch" style="border-color:var(--neg);background:#fdf3f1"><b>What would break it:</b> ${S.breaks}</div>`:''}
+      ${R.excluded.length?`<p class="excl">Not in the basket: ${R.excluded.map(e=>`<span class="tk">${e[0]}</span> (${e[1]})`).join(', ')}</p>`:''}
+    </div>
+    <div class="panel"><h3>Per-name rationale</h3><ul class="names">${R.keep.map(r=>`<li><span class="tk">${r.t}</span><span class="wt">${(r.w*100).toFixed(1)}%</span>
+      <span class="why"><b>${esc(r.u.n)}</b>: ${r.why.map(([k,e])=>`${THEMES[k].n} (exposure ${e}/3)`).join(', ')}<span class="d">${esc(r.u.d)}</span>
+      <span class="m">mcap ${B(r.m.mcap)} · 1y <span class="${r.m.ret_1y>=0?'pos':'neg'}">${P(r.m.ret_1y)}</span> · vol ${(r.m.vol*100).toFixed(0)}% · score ${r.s.toFixed(1)}</span></span></li>`).join('')}</ul></div></div>`;
+  const W=520,rh=22,H=R.keep.length*rh+8,left=56,iw=W-left-60,mx=Math.max(...R.keep.map(r=>r.w)),CAPX=R.cap;
+  const svg=document.getElementById('wchart');svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  svg.innerHTML=R.keep.map((r,i)=>`<text x="${left-8}" y="${i*rh+15}" text-anchor="end" class="dk" style="font-family:var(--mono)">${r.t}</text><rect x="${left}" y="${i*rh+4}" width="${r.w/mx*iw}" height="${rh-8}" fill="var(--acc)" rx="2"/><text x="${left+r.w/mx*iw+5}" y="${i*rh+15}">${(r.w*100).toFixed(1)}%</text>`).join('')+(mx>=CAPX-.001?`<line x1="${left+CAPX/mx*iw}" x2="${left+CAPX/mx*iw}" y1="0" y2="${H}" stroke="var(--neg)" stroke-dasharray="3 3"/>`:'');
+}
+samples.innerHTML=SAMPLES.map((s,i)=>`<button data-i="${i}">${s.q}</button>`).join('');
+samples.querySelectorAll('button').forEach(b=>b.onclick=()=>{const s=SAMPLES[+b.dataset.i];q.value=s.q;render(s.q,s);});
+go.onclick=()=>{const v=q.value.trim();if(v)render(v,SAMPLES.find(s=>s.q.toLowerCase()===v.toLowerCase()));};
+q.onkeydown=e=>{if(e.key==='Enter')go.onclick();};
+uni.innerHTML=`<thead><tr><th>Ticker</th><th>Company</th><th>Themes (exposure)</th><th>Market cap</th><th>Price</th><th>1y return</th><th>Volatility</th><th>Shares source</th></tr></thead><tbody>`+Object.entries(U).map(([t,u])=>{const m=M[t]||{};return`<tr><td class="tk">${t}</td><td>${esc(u.n)}</td><td>${Object.entries(u.t).map(([k,e])=>THEMES[k].n+' '+e).join(', ')}</td><td>${m.mcap?B(m.mcap):'–'}</td><td>${m.price?'$'+m.price.toFixed(2):'–'}</td><td class="${m.ret_1y>=0?'pos':'neg'}">${m.ret_1y!=null?P(m.ret_1y):'–'}</td><td>${m.vol?(m.vol*100).toFixed(0)+'%':'–'}</td><td style="font-size:.7rem">${m.shares_src?'diluted wtd avg, '+m.shares_date:'SEC dei, '+(m.shares_date||'')}</td></tr>`;}).join('')+'</tbody>';
+q.value=SAMPLES[0].q;render(SAMPLES[0].q,SAMPLES[0]);
+</script>
+</body>
+</html>
